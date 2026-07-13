@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEO By Me - Live Core Analyzer</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #0a0a0f;
+            --card-bg: #11111b;
+            --text-color: #ffffff;
+            --accent-color: #00ffd2;
+            --border-color: #1e1e2f;
+            --human-badge-bg: #f8f9fa;
+            --human-badge-text: #212529;
+        }
+
+        [data-theme="light"] {
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --text-color: #1a1a24;
+            --accent-color: #00b894;
+            --border-color: #e2e8f0;
+            --human-badge-bg: #1e293b;
+            --human-badge-text: #ffffff;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            transition: all 0.3s ease;
+            overflow-x: hidden;
+        }
+
+        .main-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        /* --- ROBOT SCREEN OVERLAY --- */
+        #animationOverlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(8, 8, 12, 0.98);
+            z-index: 9999;
+            display: none;
+        }
+
+        .robot-container {
+            position: absolute;
+            top: 45%; left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .robot-svg {
+            width: 140px;
+            height: 140px;
+            animation: floatRobot 3s ease-in-out infinite;
+        }
+
+        @keyframes floatRobot {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .robot-eye {
+            fill: var(--accent-color);
+            animation: blinkEye 4s infinite;
+        }
+
+        @keyframes blinkEye {
+            0%, 45%, 55%, 100% { transform: scaleY(1); transform-origin: center; }
+            50% { transform: scaleY(0.1); transform-origin: center; }
+        }
+
+        .processing-ring {
+            border: 4px solid rgba(0, 255, 210, 0.1);
+            border-left-color: var(--accent-color);
+            border-radius: 50%;
+            width: 180px;
+            height: 180px;
+            position: absolute;
+            top: -20px; left: -20px;
+            animation: spin 1.5s linear infinite;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        .status-text {
+            margin-top: 50px;
+            color: var(--accent-color);
+            font-family: monospace;
+            font-size: 18px;
+            font-weight: bold;
+            letter-spacing: 3px;
+        }
+
+        /* --- CARTOON EXPORT OVERLAY --- */
+        #cartoonOverlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 10000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .cartoon-box {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 24px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            width: 320px;
+            color: #212529;
+        }
+
+        .cartoon-face {
+            font-size: 80px;
+            display: inline-block;
+            transition: all 0.5s ease;
+        }
+
+        .table-dark-custom {
+            background-color: #161622 !important;
+            color: #fff !important;
+        }
+    </style>
+</head>
+<body class="py-5">
+
+    <!-- Robot Processing Overlay -->
+    <div id="animationOverlay">
+        <div class="robot-container">
+            <div style="position: relative; display: inline-block;">
+                <div class="processing-ring"></div>
+                <svg class="robot-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="20" y="25" width="60" height="50" rx="15" fill="#1e1e2f" stroke="#2a2a40" stroke-width="3"/>
+                    <path d="M40 25 L35 12 M60 25 L65 12" stroke="#2a2a40" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="35" cy="12" r="3" fill="#ff4757"/>
+                    <circle cx="65" cy="12" r="3" fill="#ff4757"/>
+                    <circle class="robot-eye" cx="40" cy="45" r="6"/>
+                    <circle class="robot-eye" cx="60" cy="45" r="6"/>
+                    <path d="M40 62 Q50 62 60 62" stroke="#ffffff" stroke-width="3" stroke-linecap="round" id="robotMouth"/>
+                </svg>
+            </div>
+            <div id="statusMessage" class="status-text">ROBOT EXTRACTING LIVE DATA...</div>
+        </div>
+    </div>
+
+    <!-- Cute Happy Cartoon Export Animation Modal -->
+    <div id="cartoonOverlay">
+        <div class="cartoon-box">
+            <div id="cartoonCharacter" class="cartoon-face">😐</div>
+            <h4 id="cartoonStatus" class="mt-3 fw-bold">Preparing CSV...</h4>
+            <p class="text-muted small">Generating Data Export Sheet</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fa-solid fa-robot text-info me-2"></i>SEO By Me</h2>
+            <button class="btn btn-outline-secondary btn-sm" id="themeToggle">
+                <i class="fa-solid fa-moon me-2"></i>Dark Mode
+            </button>
+        </div>
+
+        <!-- Inputs Workspace -->
+        <div class="main-card p-4 mb-4">
+            <h5 class="mb-3 text-muted"><i class="fa-solid fa-brain me-2 text-info"></i>DataForSEO Live Matrix Core</h5>
+            <div class="row g-3">
+                <div class="col-md-7">
+                    <input type="text" id="keywordInput" class="form-control form-control-lg bg-dark text-white border-secondary" placeholder="Enter keywords separated by commas (e.g. plastic machine, extrusion line)">
+                </div>
+                <div class="col-md-3">
+                    <select id="geoSelectKeyword" class="form-select form-control-lg bg-dark text-white border-secondary">
+                        <option value="India">India (IN)</option>
+                        <option value="United States">United States (US)</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button id="keywordSearchBtn" class="btn btn-info btn-lg w-100 fw-bold text-dark"><i class="fa-solid fa-microchip me-2"></i>Scan</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" style="display: none;">
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="main-card p-3 mb-4 d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted">Target Country: <strong id="targetCityLabel">India</strong></span>
+                        </div>
+                        <div>
+                            <button id="exportCsvBtn" class="btn btn-sm btn-success fw-bold"><i class="fa-solid fa-file-csv me-1"></i> Export CSV</button>
+                        </div>
+                    </div>
+
+                    <!-- LIVE METRICS METERS TABLE -->
+                    <div class="main-card p-4 mb-4">
+                        <h5 class="mb-3 text-info"><i class="fa-solid fa-table me-2"></i>Live Metrics Analysis</h5>
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle table-dark-custom">
+                                <thead>
+                                    <tr>
+                                        <th>Keyword</th>
+                                        <th>Search Volume</th>
+                                        <th>CPC ($)</th>
+                                        <th>Keyword Difficulty (KD)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="liveMetricsTableBody">
+                                    <!-- Populated on API run -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- LIVE DATAFORSEO API CREDENTIALS INTEGRATED ---
+        const username = "kishandigitalapp@gmail.com"; 
+        const password = "94b0138729b10716";
+
+        // Theme Interface Toggle
+        const themeToggle = document.getElementById('themeToggle');
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+        });
+
+        let currentMetricsData = [];
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        function playRobotSound() {
+            initAudio();
+            let now = audioCtx.currentTime;
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(500, now);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+            osc.start(now); osc.stop(now + 0.15);
+        }
+
+        function playSuccessSound() {
+            initAudio();
+            let now = audioCtx.currentTime;
+            let notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, idx) => {
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now + idx*0.08);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                gain.gain.setValueAtTime(0.15, now + idx*0.08);
+                gain.gain.linearRampToValueAtTime(0.001, now + 0.5);
+                osc.start(now + idx*0.08); osc.stop(now + 0.5);
+            });
+        }
+
+        document.getElementById('keywordSearchBtn').addEventListener('click', async () => {
+            const keywordString = document.getElementById('keywordInput').value.trim();
+            const location = document.getElementById('geoSelectKeyword').value;
+
+            if (!keywordString) return alert('Please enter target keywords!');
+
+            const keywordsList = keywordString.split(',').map(k => k.trim()).filter(k => k.length > 0);
+
+            const overlay = document.getElementById('animationOverlay');
+            overlay.style.display = 'block';
+            playRobotSound();
+
+            const proxyUrl = "https://corsproxy.io/?";
+            const targetUrl = "https://api.dataforseo.com/v3/keywords_data/google/keyword_info/live";
+            
+            const base64Credentials = btoa(username + ":" + password);
+            const postData = [{
+                "keywords": keywordsList,
+                "location_name": location,
+                "language_name": "English"
+            }];
+
+            try {
+                const response = await fetch(proxyUrl + encodeURIComponent(targetUrl), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Basic ' + base64Credentials,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(postData)
+                });
+
+                const data = await response.json();
+                overlay.style.display = 'none';
+
+                if (data && data.tasks && data.tasks[0].result) {
+                    currentMetricsData = data.tasks[0].result;
+                    document.getElementById('targetCityLabel').innerText = location;
+                    renderLiveMetricsTable();
+                } else {
+                    alert('API Error: ' + (data.status_message || 'Please check if you verified your email activation link.'));
+                }
+
+            } catch (error) {
+                overlay.style.display = 'none';
+                console.error('Fetch error:', error);
+                alert('Connection Error: Failed to reach DataForSEO APIs.');
+            }
+        });
+
+        function renderLiveMetricsTable() {
+            document.getElementById('resultsSection').style.display = 'block';
+            const tableBody = document.getElementById('liveMetricsTableBody');
+            tableBody.innerHTML = '';
+
+            currentMetricsData.forEach(item => {
+                const info = item.keyword_info || {};
+                const kw = item.keyword;
+                const volume = info.search_volume || 0;
+                const cpc = info.cpc ? '$' + info.cpc : '$0.00';
+                const difficulty = info.keyword_difficulty !== undefined ? info.keyword_difficulty + '/100' : 'N/A';
+
+                const row = `
+                    <tr>
+                        <td><strong>${kw}</strong></td>
+                        <td><span class="text-info">${volume.toLocaleString()}</span></td>
+                        <td><span class="text-success">${cpc}</span></td>
+                        <td><span class="badge ${info.keyword_difficulty > 50 ? 'bg-danger' : 'bg-success'}">${difficulty}</span></td>
+                    </tr>
+                `;
+                tableBody.innerHTML += row;
+            });
+        }
+
+        document.getElementById('exportCsvBtn').addEventListener('click', () => {
+            if(currentMetricsData.length === 0) return alert('No data to export!');
+            
+            const cartoonOverlay = document.getElementById('cartoonOverlay');
+            const cartoonCharacter = document.getElementById('cartoonCharacter');
+            const cartoonStatus = document.getElementById('cartoonStatus');
+            
+            cartoonCharacter.innerText = "😐"; 
+            cartoonStatus.innerText = "Compiling Data Matrix...";
+            cartoonOverlay.style.display = "flex";
+
+            setTimeout(() => {
+                cartoonCharacter.innerText = "😃";
+                cartoonStatus.innerText = "Formatting cells...";
+            }, 600);
+
+            setTimeout(() => {
+                cartoonCharacter.innerText = "😎"; 
+                cartoonStatus.innerText = "Done! Downloading File!";
+                playSuccessSound();
+
+                let csvRows = ["Keyword,Search Volume,CPC ($),Keyword Difficulty"];
+                currentMetricsData.forEach(item => {
+                    const info = item.keyword_info || {};
+                    csvRows.push(`"${item.keyword}",${info.search_volume || 0},${info.cpc || 0},${info.keyword_difficulty || 0}`);
+                });
+
+                let csvContent = "data:text/csv;charset=utf-8," + csvRows.join("\n");
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", `seo_live_metrics.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                setTimeout(() => {
+                    cartoonOverlay.style.display = "none";
+                }, 1000);
+            }, 1400);
+        });
+    </script>
+</body>
+</html>
